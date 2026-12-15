@@ -151,6 +151,11 @@ class EvaluacionController extends Controller
     $verificar_existe = Emergencia::where('id', $id_emergencia)->where('estado', 3)->first();
     if(is_object($verificar_existe)):
 
+      $bloqueo = app('App\UseCases\ControlEmergencia\ValidarRegistroEvaluacionUseCase')->mensajeBloqueo($id_emergencia);
+      if ($bloqueo !== null):
+        return redirect('/all_pacientes_evaluaciones_by_emergencia')->withErrors(array($bloqueo));
+      endif;
+
       $buscar_ultima_atencion = Prestaciones::where('id_ext', $id_emergencia)->where('id_tipo_atencion', 2)->where('id_estado_reg', 1)->orderBy('id', 'DESC')->first();
       //verifico si existe prestacion
       if(is_object($buscar_ultima_atencion)):
@@ -1733,6 +1738,12 @@ class EvaluacionController extends Controller
       );
     endif;
 
+    // RF-AUD-01: también cubre el alta por este formulario; con bloqueo va por alta de regularización.
+    $bloqueo = app('App\UseCases\ControlEmergencia\ValidarRegistroEvaluacionUseCase')->mensajeBloqueo($request->id_emergencia);
+    if ($bloqueo !== null):
+      return redirect('/all_pacientes_evaluaciones_by_emergencia')->withErrors(array($bloqueo));
+    endif;
+
     $registro_validado = false;
     $mensaje_error = "";
 
@@ -3017,6 +3028,7 @@ class EvaluacionController extends Controller
       );
     }
     if ($registro_validado):
+        app('App\UseCases\ControlEmergencia\GestionarDesbloqueoUseCase')->consumir($request->id_emergencia, $id_evaluacion);
         Session::flash('flash_message', 'Evaluación Médica exitosa');
         return redirect('/ver_evaluacion/' . $request->id_user . '/' . $id_evaluacion);
     else:
@@ -3121,6 +3133,11 @@ class EvaluacionController extends Controller
   {
     if (!Auth::check()) :
       return redirect('/auth/login');
+    endif;
+
+    $tope = app('App\UseCases\ControlEmergencia\ValidarRegistroEvaluacionUseCase')->mensajeTopeEdicion($id_evaluacion);
+    if ($tope !== null):
+      return redirect('/all_pacientes_evaluaciones_by_emergencia')->withErrors(array($tope));
     endif;
 
     $modelfarma = new \App\Models\Farmacia;
@@ -3436,6 +3453,11 @@ class EvaluacionController extends Controller
         return redirect('/auth/login');
     endif;
     
+    $tope = app('App\UseCases\ControlEmergencia\ValidarRegistroEvaluacionUseCase')->mensajeTopeEdicion($request->id_evaluacion);
+    if ($tope !== null):
+      return redirect('/all_pacientes_evaluaciones_by_emergencia')->withErrors(array($tope));
+    endif;
+
     $registro_validado = false;
     $mensaje_error = "";
     

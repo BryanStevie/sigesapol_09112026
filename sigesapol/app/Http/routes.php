@@ -6393,3 +6393,12 @@ Route::get('/hc/movimiento/buscar-salida', [
     'uses' => 'HCMovimientoController@buscarSalida',
     'as' => 'hc_movimiento.buscar_salida',
 ]);
+
+// RF-AUD-01: seguimiento, desbloqueo y alta de regularización
+Route::get('/alertas/atenciones_pendientes', 'AlertaPendientesController@resumen');
+Route::get('/emergencia/seguimiento', 'ControlEmergenciaController@seguimiento');
+Route::post('/emergencia/desbloqueo/solicitar', 'ControlEmergenciaController@solicitarDesbloqueo');
+Route::get('/emergencia/desbloqueos', 'ControlEmergenciaController@desbloqueos');
+Route::post('/emergencia/desbloqueo/autorizar', 'ControlEmergenciaController@autorizarDesbloqueo');
+Route::get('/emergencia/alta_regularizacion/{id}', 'ControlEmergenciaController@formularioAltaRegularizacion');
+Route::post('/emergencia/alta_regularizacion/{id}', 'ControlEmergenciaController@guardarAltaRegularizacion');

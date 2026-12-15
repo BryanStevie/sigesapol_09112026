@@ -3635,4 +3635,54 @@ public function GetBusca_Emergencia($id, $id_medico, $estado)
       ->first();
     return $registro;
   }
+
+  /**
+   * RF-AUD-01: tiempo sin registro. Usa fn_listar_seguimiento_emergencia.
+   * $ids null = modo alerta; con ids evalúa solo esas emergencias.
+   * $idUserAtencion 0 = todas; otro valor = solo las de ese usuario de atención.
+   */
+  public static function listarSeguimiento($idEstablecimiento, $ids, $horasMin, $topeDias, $maxPrioridad, $idUserAtencion = 0)
+  {
+    $arreglo = $ids === null ? null : '{' . implode(',', array_map('intval', $ids)) . '}';
+
+    return DB::select("
+        SELECT f.*
+          FROM fn_listar_seguimiento_emergencia(?, ?::integer[], ?, ?, ?) f
+          JOIN emergencias e ON e.id = f.id
+         WHERE (? = 0 OR e.id_user_atencion = ?)
+         ORDER BY f.referencia
+    ", array((int) $idEstablecimiento, $arreglo, (int) $horasMin, (int) $topeDias, (int) $maxPrioridad,
+             (int) $idUserAtencion, (int) $idUserAtencion));
+  }
+
+  /**
+   * Inicio de atención si la evaluación es de una emergencia abierta que superó el tope; si no, null.
+   */
+  public static function inicioAtencionDeEvaluacionAbierta($idEvaluacion, $topeDias)
+  {
+    $r = DB::selectOne("
+        SELECT e.fecha_atencion
+          FROM evaluaciones v
+          JOIN emergencias e ON e.id = v.id_emergencia
+         WHERE v.id = ?
+           AND v.id_tipo_atencion = 2
+           AND e.estado = 3
+           AND e.fecha_atencion < localtimestamp - ? * interval '1 day'
+    ", array((int) $idEvaluacion, (int) $topeDias));
+    return $r ? $r->fecha_atencion : null;
+  }
+
+  /**
+   * Cantidad de emergencias pendientes de alta dentro de un rango de horas.
+   * Usa sp_contar_pendientes_alta_emergencia_por_rango_de_tiempo.
+   * (fecha de referencia: ultima evaluacion vigente; si no hay, fecha_atencion)
+   */
+  public static function contarPendientesAltaPorRangoDeTiempo($idEstablecimiento, $idUserAtencion, $estado = 4, $horasMin = 24, $horasMax = 48)
+  {
+    $r = DB::selectOne("
+        SELECT total_pendientes
+          FROM sp_contar_pendientes_alta_emergencia_por_rango_de_tiempo(?, ?, ?, ?, ?)
+    ", array((int) $idEstablecimiento, (int) $idUserAtencion, (int) $estado, (int) $horasMin, (int) $horasMax));
+    return $r ? (int) $r->total_pendientes : 0;
+  }
 }

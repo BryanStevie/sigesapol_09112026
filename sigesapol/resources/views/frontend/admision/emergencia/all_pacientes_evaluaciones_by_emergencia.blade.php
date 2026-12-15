@@ -477,6 +477,7 @@ function reporteEvaluacion2(idUser) {
             "dom": '<"top">rt<"bottom"flpi><"clear">',
             "fnDrawCallback": function(json) {
                 $('[data-toggle="tooltip"]').tooltip();
+                if (window.segEmergenciaPintar) { window.segEmergenciaPintar(); }
             },
 
             "fnServerData": function (sSource, aoData, fnCallback, oSettings) {
@@ -684,6 +685,13 @@ function reporteEvaluacion2(idUser) {
                         },
                         "bSortable": false,
                         "aTargets": [12]
+                    },
+                    {
+                        "mRender": function (data, type, row) {
+                            return '<div class="seg-cell" data-id="' + parseInt(row.id, 10) + '"></div>';
+                        },
+                        "bSortable": false,
+                        "aTargets": [13]
                     }
                     /*{
                         "mRender": function(data, type, row) {
@@ -900,6 +908,7 @@ function reporteEvaluacion2(idUser) {
     }
 
 </script>
+@include('frontend.includes_auditoria.seguimiento_emergencia')
 @endsection
 @section('content')
 <div id="blur-container">
@@ -1006,6 +1015,7 @@ function reporteEvaluacion2(idUser) {
                             <th>Edad</th>
                             <th style="text-align:center">Evaluacion</th>
                             <th style="text-align:center">Siteds</th>
+                            <th>Seguimiento</th>
                             <!--th style="text-align:center">Agregar</th-->
                         </tr>
                     </thead>

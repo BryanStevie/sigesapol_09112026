@@ -760,3 +760,8 @@
         </div>
     </div>
 </div>
+
+{{-- La Lista de Evaluaciones - Emergencia tiene su propio cuadro (RF-AUD-01) --}}
+@if(!Auth::guest() && !$bloquear_nav && !Request::is('all_pacientes_evaluaciones_by_emergencia*'))
+    @include('frontend.includes_auditoria.alerta_atenciones_pendientes')
+@endif

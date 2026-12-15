@@ -102,4 +102,42 @@ $cad .=" order by T2.orden::integer,T1.orden::integer";
         
     }
 	
+
+    /**
+     * Permiso puntual ('lectura', 'crear', ...) sobre un menu con url exacta.
+     */
+    public static function tienePermiso($idUsuario, $url, $campo)
+    {
+        if (!in_array($campo, array('lectura', 'crear', 'modificar', 'eliminar'))) {
+            return false;
+        }
+        $r = DB::selectOne("
+            SELECT COUNT(*) AS n
+              FROM menus m
+              JOIN permisos p ON p.idmenu = m.id
+             WHERE p.idusuario = ?
+               AND p." . $campo . " = '1'
+               AND m.flagregistro = '1'
+               AND m.url = ?
+        ", array((int) $idUsuario, $url));
+        return $r && (int) $r->n > 0;
+    }
+
+    /**
+     * Si el usuario tiene permiso de lectura sobre algun menu cuya url empiece con el prefijo.
+     * Mismas tablas que getMenuByUsuario (menus + permisos), con bindings y conexion de reportes.
+     */
+    public static function tieneLecturaPorPrefijo($idUsuario, $urlPrefix)
+    {
+        $r = DB::connection('pgsql_reportes')->selectOne("
+            SELECT COUNT(*) AS n
+              FROM menus m
+              JOIN permisos p ON p.idmenu = m.id
+             WHERE p.idusuario = ?
+               AND p.lectura = '1'
+               AND m.flagregistro = '1'
+               AND m.url LIKE ?
+        ", array((int) $idUsuario, $urlPrefix . '%'));
+        return $r && (int) $r->n > 0;
+    }
 }
