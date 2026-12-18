@@ -918,6 +918,10 @@ function reporteEvaluacion2(idUser) {
     <h3 style="display: block; height: 100%; padding: 0 15px;" class="panel-title"> <span style="display: inline-block; padding: 10px 15px; background-color: rgb(255, 24, 24); color: rgb(255, 255, 255);">E</span> Lista de Evaluaciones Médicas - Emergencia </h3>
         </div>
         <div class="panel-body">
+            <button type="button" class="btn btn-default" id="button_alerta_sin_evo">
+                <i class="fa fa-exclamation-triangle"></i> Pacientes sin nueva evolución tras 12 horas en Emergencia
+                <span id="label_cantidad_pacientes_sin_nueva_evo" class="badge parpadeante" style="display:none;background-color:#dc3545;color:#fff"></span>
+            </button>
             <form class="form-horizontal" method="post" action="{{ route('listar_triaje_emergencia_ajax')}}">
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input value="{{ Auth::user()->id }}" name="id_user" type="hidden">
@@ -1027,6 +1031,40 @@ function reporteEvaluacion2(idUser) {
     </div>
 </div>
 <div id="link-reporte"></div>
+<div class="modal fade" id="myModalPacientesEvolucionEmergencia" tabindex="-1" role="dialog" aria-labelledby="tituloAlertaSinEvolucion">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">&times;</button>
+                <h4 class="modal-title" id="tituloAlertaSinEvolucion">🚨 Pacientes sin nueva evolución tras 12 horas en Emergencia</h4>
+            </div>
+            <div class="modal-body table-responsive">
+                <table class="table table-bordered" id="tabla_pacientes_sin_evo">
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>Fecha y hora de atención</th>
+                            <th>Fecha y hora de última evaluación</th>
+                            <th>Tiempo sin evaluación reciente</th>
+                            <th>Paciente</th>
+                            <th>DNI</th>
+                            <th>Sexo</th>
+                            <th>Edad</th>
+                            <th>Fecha y hora de bloqueo</th>
+                            <th>Tiempo restante para bloqueo</th>
+                            <th>Seguimiento</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody><tr><td colspan="12" class="text-center">Cargando pacientes...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
 @include('frontend.includes.footer')
 @endsection
 

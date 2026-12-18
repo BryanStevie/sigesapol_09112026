@@ -6397,6 +6397,7 @@ Route::get('/hc/movimiento/buscar-salida', [
 // RF-AUD-01: seguimiento, desbloqueo y alta de regularización
 Route::get('/alertas/atenciones_pendientes', 'AlertaPendientesController@resumen');
 Route::get('/emergencia/seguimiento', 'ControlEmergenciaController@seguimiento');
+Route::get('/obtener_pacientes_sin_reciente_evo', 'EmergenciaEvolucionController@obtener_pacientes_sin_reciente_evo');
 Route::post('/emergencia/desbloqueo/solicitar', 'ControlEmergenciaController@solicitarDesbloqueo');
 Route::get('/emergencia/desbloqueos', 'ControlEmergenciaController@desbloqueos');
 Route::post('/emergencia/desbloqueo/autorizar', 'ControlEmergenciaController@autorizarDesbloqueo');

@@ -32,7 +32,7 @@ class ControlEmergenciaController extends Controller
         }
 
         $ids = array_slice(array_filter(array_map('intval', explode(',', (string) $request->input('ids')))), 0, 500);
-        $data = $useCase->listar($user);
+        $data = $request->input('solo_filas') == 1 ? array() : $useCase->listar($user);
         $data['filas'] = $useCase->porIds($user->id_establecimiento, $ids);
 
         return response()->json($data);

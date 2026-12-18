@@ -113,7 +113,9 @@ class EvaluacionController extends Controller
       $opcionesprioridad = $model_emergencias->listarPrioridades(); 
     
       
-      return view('frontend.admision.emergencia.all_pacientes_evaluaciones_by_emergencia', compact('opcionesprioridad','farmacia', 'fechaDesde', 'fechaHasta', 'dni_beneficiario', 'nombre_beneficiario', 'estado','opcion','permiso'));
+      $menuAltas = \App\Models\Menu::getMenuByUsuario($id_user, 'all_admisiones_atendidas_by_emergencia');
+      $puedeDarAlta = !empty($menuAltas[0]->lectura);
+      return view('frontend.admision.emergencia.all_pacientes_evaluaciones_by_emergencia', compact('opcionesprioridad','farmacia', 'fechaDesde', 'fechaHasta', 'dni_beneficiario', 'nombre_beneficiario', 'estado','opcion','permiso','puedeDarAlta'));
     }
       else{
         return redirect('/dashboard')->withInput()->withErrors(array('No tiene el perfil de médico..!'));
