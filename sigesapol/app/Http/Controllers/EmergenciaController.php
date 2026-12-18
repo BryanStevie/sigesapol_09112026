@@ -3760,7 +3760,12 @@ class EmergenciaController extends Controller
           if (empty($request->id_cama) || $request->id_cama == 0) {
             throw new \Exception("Debe seleccionar una cama o camilla.");
           }
-
+          $update = $model_cama->actualizaEstado(
+            $request->id_cama,
+            1,
+            Auth::user()->id_establecimiento,
+            "4"
+          );
           if (!$update):
             throw new \Exception("Error al ocupar la Cama del paciente.");
           endif;
