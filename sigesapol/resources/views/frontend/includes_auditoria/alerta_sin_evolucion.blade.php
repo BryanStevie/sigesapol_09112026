@@ -34,7 +34,7 @@ $(function () {
         }
         if (!pacientes.length) {
             anteriores = [];
-            mensaje('No hay pacientes con 12 a menos de 48 horas sin nueva evaluación.');
+            mensaje('No hay pacientes entre 12 y 48 horas sin nueva evaluación.');
             return;
         }
         $contador.text(pacientes.length).show();
@@ -54,37 +54,39 @@ $(function () {
             $fila.append($('<td>').text(paciente.tiempo_restante_bloqueo || ''));
 
             var nivel = Number(paciente.nivel_seguimiento);
-            var claseBadge;
-            switch (nivel) {
-                case 1:
-                    claseBadge = 'label-warning';
-                    break;
-                case 2:
-                    claseBadge = 'label-danger';
-                    break;
-                default:
-                    claseBadge = 'label-default';
-            }
-            var $badge = $('<span>').addClass('label ' + claseBadge).text(paciente.seguimiento);
+            var desbloqueada = paciente.desbloqueada === true || paciente.desbloqueada === 't' || paciente.desbloqueada === 'true';
+            var bloqueado = nivel >= 3 && !desbloqueada;
+            var claseBadge = bloqueado ? 'label-danger' : (nivel === 1 ? 'label-warning' : (nivel === 2 ? 'label-danger' : 'label-success'));
+            var textoSeguimiento = bloqueado ? 'BLOQUEADO' : (nivel >= 3 ? 'DESBLOQUEADO' : paciente.seguimiento);
+            var $badge = $('<span>').addClass('label ' + claseBadge).text(textoSeguimiento);
             $fila.append($('<td>').append($badge));
 
             var $acciones = $('<td>').addClass('text-center');
             var html = '';
             var idEmergencia = Number(paciente.nro_emergencia);
-            if ((nivel === 1 || nivel === 2) && isFinite(idEmergencia) && Math.floor(idEmergencia) === idEmergencia && idEmergencia > 0) {
+            var idValido = isFinite(idEmergencia) && Math.floor(idEmergencia) === idEmergencia && idEmergencia > 0;
+
+            if (idValido) {
                 <?php if (!empty($permiso->lectura)): ?>
                     <?php if ($permiso->crear == 1): ?>
-                        html += '<a href="/formulario_evaluacion_emergencia/' + idEmergencia + '" class="btn btn-primary btn-xs" title="Registrar evaluación" aria-label="Registrar evaluación"><i class="fa fa-edit"></i></a> ';
+                        if (!bloqueado) {
+                            html += '<a href="/formulario_evaluacion_emergencia/' + idEmergencia + '" class="btn btn-primary btn-xs" title="Registrar evaluación" aria-label="Registrar evaluación"><i class="fa fa-edit"></i></a> ';
+                        }
                     <?php endif; ?>
-                    if (paciente.sin_evaluaciones === false || paciente.sin_evaluaciones === 0 || paciente.sin_evaluaciones === '0' || paciente.sin_evaluaciones === 'f' || paciente.sin_evaluaciones === 'false') {
+                    if (!paciente.sin_evaluaciones) {
                         html += '<a href="/ver_atenciones_evaluacion/' + idEmergencia + '/3/2" class="btn btn-warning btn-xs" title="Ver evaluaciones" aria-label="Ver evaluaciones"><i class="fa fa-eye"></i></a> ';
                     }
                 <?php endif; ?>
                 <?php if ($puedeDarAlta): ?>
-                    if (nivel === 2) {
-                        html += '<a href="/alta_medica/<?php echo (int) Auth::user()->id; ?>/' + idEmergencia + '" class="btn btn-success btn-xs" title="Alta médica" aria-label="Alta médica"><i class="fa fa-sign-out"></i></a>';
+                    if (bloqueado) {
+                        html += '<a href="/emergencia/alta_regularizacion/' + idEmergencia + '" class="btn btn-success btn-xs" title="Registrar alta de regularización" aria-label="Registrar alta de regularización"><i class="fa fa-sign-out"></i></a> ';
+                    } else if (nivel >= 2) {
+                        html += '<a href="/alta_medica/<?php echo (int) Auth::user()->id; ?>/' + idEmergencia + '" class="btn btn-success btn-xs" title="Registrar alta" aria-label="Registrar alta"><i class="fa fa-sign-out"></i></a> ';
                     }
                 <?php endif; ?>
+                if (bloqueado) {
+                    html += '<button type="button" class="btn btn-warning btn-xs alerta-solicitar-desbloqueo" data-id="' + idEmergencia + '" title="Solicitar desbloqueo" aria-label="Solicitar desbloqueo"><i class="fa fa-unlock"></i></button>';
+                }
             }
             $acciones.append(html);
             $fila.append($acciones);
@@ -114,6 +116,24 @@ $(function () {
         }).always(function () { cargando = false; });
     }
 
+    $tbody.on('click', '.alerta-solicitar-desbloqueo', function () {
+        var idEmergencia = $(this).data('id');
+        bootbox.prompt('Motivo de la solicitud de desbloqueo (obligatorio)', function (motivo) {
+            if (motivo === null) { return; }
+            $.ajax({
+                url: "{{ url('/emergencia/desbloqueo/solicitar') }}",
+                type: 'POST',
+                dataType: 'json',
+                data: { _token: "{{ csrf_token() }}", id_emergencia: idEmergencia, motivo: motivo }
+            }).done(function (respuesta) {
+                bootbox.alert(respuesta.mensaje || 'Solicitud enviada al jefe de guardia.');
+            }).fail(function (xhr) {
+                var respuesta = xhr.responseJSON || {};
+                bootbox.alert(respuesta.mensaje || 'No se pudo solicitar el desbloqueo.');
+            });
+        });
+    });
+
     $boton.on('click', function () {
         $modal.modal('show');
         consultar();
@@ -122,3 +142,4 @@ $(function () {
     if (intervalo > 0) { setInterval(consultar, intervalo); }
 });
 </script>
+
