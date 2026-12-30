@@ -24,6 +24,12 @@ class RegistrarAltaRegularizacionUseCase
      */
     public function datos($user, $idEmergencia)
     {
+        $emergencia = Emergencia::where('id', $idEmergencia)->lockForUpdate()->first();
+        $prestacion = $emergencia->getIdPrestacionid_Ext($idEmergencia);
+        if (!$prestacion) {
+            throw new \DomainException('La emergencia no tiene una prestación registrada.');
+        }
+
         $items = config('control_emergencia.bloqueo_activo')
             ? $this->seguimiento->porIds($user->id_establecimiento, array((int) $idEmergencia))
             : array();
@@ -64,11 +70,12 @@ class RegistrarAltaRegularizacionUseCase
             $inicio = Carbon::parse($emergencia->fecha_atencion);
             $dias = max(1, (int) round(($real->timestamp - $inicio->timestamp) / 86400));
 
-            // Sin ninguna atención registrada no hay prestación a la que asociar la estancia.
-            $prestacion = $emergencia->getIdPrestacion($idEmergencia);
-            if ($prestacion) {
-                $emergencia->InsertaEstancia($idEmergencia, $prestacion->id, 0, 2, $cpm, $emergencia->fecha_atencion, $user->id, $dias);
+            // La estancia se asocia a la prestación activa de Emergencia (devuelve null si no hay).
+            $prestacion = $emergencia->getIdPrestacionid_Ext($idEmergencia);
+            if (!$prestacion) {
+                throw new \DomainException('La emergencia no tiene una prestación registrada.');
             }
+            $emergencia->InsertaEstancia($idEmergencia, $prestacion->id, 0, 2, $cpm, $emergencia->fecha_atencion, $user->id, $dias);
 
             $emergencia->origen_alta = 3;
             $emergencia->cpms_alta = $cpm;
